@@ -5,9 +5,9 @@ function PackageConfigurationForm({packageDefinition, initialValues = {}, onInst
 	const [values, setValues] = useState(() => packageDefinition.parameters.reduce((result, parameter) => ({...result, [parameter.id]: initialValues[parameter.id] ?? parameter.defaultValue ?? ""}), {}));
 	const [errors, setErrors] = useState([]);
 
-	const submit = event => {
+	const submit = async event => {
 		event.preventDefault();
-		const result = onInstall(values);
+		const result = await onInstall(values);
 		setErrors(result?.errors || []);
 	};
 

@@ -6,12 +6,12 @@ import {
 	completeGoalOccurrenceAndAccountRewards,
 	getWalletBalances
 } from "../domain/economy.service";
-import { purchaseStoreItem as purchaseStoreItemInDomain } from "../domain/store.service";
 import {
 	postponeGoalOccurrence as postponeGoalOccurrenceInDomain,
 	skipGoalOccurrence as skipGoalOccurrenceInDomain
 } from "../domain/goal.service";
 import { ActivityPackagesContext } from "./activity-packages.context";
+import { tlomApi } from "../api/tlom-api.client";
 
 
 export const GoalsContext = React.createContext({
@@ -34,25 +34,31 @@ export const GoalsContext = React.createContext({
 	dismissCompletion: () => {}
 })
 
+function createPurchaseRequestId() {
+	const values = new Uint32Array(4);
+	window.crypto.getRandomValues(values);
+	return `purchase-${Array.from(values).map(value => value.toString(36)).join("")}`;
+}
 
 const GoalsProvider = (props) => {
-	const {content} = useContext(ActivityPackagesContext);
+	const {content, occurrences: serverOccurrences} = useContext(ActivityPackagesContext);
 	const [customGoals, setCustomGoals] = useState([]);
 	const goals = useMemo(() => content.goals.concat(customGoals), [content.goals, customGoals]);
 	const [domainState, setDomainState] = useState({occurrences: [], ledgerEntries: [], purchases: []});
+	const [serverWallet, setServerWallet] = useState([]);
+	const [serverPurchases, setServerPurchases] = useState([]);
 	const {currencies, stores, storeItems} = content;
 	let [lastCompletion, setLastCompletion] = useState(null);
 	let [lastPurchase, setLastPurchase] = useState(null);
 
 	useEffect(() => {
-		setDomainState(currentState => {
-			const existingGoalIds = new Set(currentState.occurrences.map(occurrence => occurrence.goalId));
-			const generatedOccurrences = content.goals
-				.filter(goal => !existingGoalIds.has(goal.id))
-				.map(goal => createGoalOccurrence({id: `${goal.id}::occurrence::initial`, goalId: goal.id, occursAt: new Date()}));
-			return generatedOccurrences.length === 0 ? currentState : {...currentState, occurrences: currentState.occurrences.concat(generatedOccurrences)};
-		});
-	}, [content.goals]);
+		setDomainState(currentState => ({...currentState, occurrences: serverOccurrences}));
+	}, [serverOccurrences]);
+
+	useEffect(() => {
+		tlomApi.wallet().then(wallet => setServerWallet(wallet.balances)).catch(() => {});
+		tlomApi.purchases().then(setServerPurchases).catch(() => {});
+	}, []);
 
 	let addOneshot =  (name,description,rewards,date) => {
 		let goal =  new GoalsBuilder()
@@ -86,6 +92,16 @@ const GoalsProvider = (props) => {
 	}
 
 	let completeGoalOccurrence = (occurrenceId) => {
+		if (occurrenceId.includes("::occurrence::")) {
+			tlomApi.completeOccurrence(occurrenceId).then(result => {
+								setDomainState(currentState => ({...currentState, occurrences: result.journey.occurrences}));
+				setServerWallet(result.wallet.balances);
+				const occurrence = result.journey.occurrences.find(item => item.id === occurrenceId);
+				const goal = goals.find(item => item.id === occurrence?.goalId);
+				setLastCompletion(goal ? {goalName: goal.name, rewards: goal.rewards} : null);
+			}).catch(() => {});
+			return;
+		}
 		setDomainState(currentState => {
 			const result = completeGoalOccurrenceAndAccountRewards({
 				goals,
@@ -114,21 +130,18 @@ const GoalsProvider = (props) => {
 		}));
 	}
 
-	let purchaseStoreItem = (storeId, storeItemId) => {
-		setDomainState(currentState => {
-			const result = purchaseStoreItemInDomain({
-				stores,
-				storeItems,
-				purchases: currentState.purchases,
-				ledgerEntries: currentState.ledgerEntries,
-				storeId,
-				storeItemId,
-				requestId: `purchase-${Date.now()}`,
-				createdAt: new Date().toISOString()
-			});
-			setLastPurchase(result);
-			return {...currentState, purchases: result.purchases, ledgerEntries: result.ledgerEntries};
-		});
+	let purchaseStoreItem = async (storeId, storeItemId, requestId = createPurchaseRequestId()) => {
+		try {
+			const result = await tlomApi.purchase(storeId, storeItemId, requestId);
+			setServerWallet(result.wallet.balances);
+			const purchases = await tlomApi.purchases();
+			setServerPurchases(purchases);
+			setLastPurchase({purchase: result.purchase, error: null});
+			return result;
+		} catch (error) {
+			setLastPurchase({purchase: null, error: error.message});
+			return null;
+		}
 	}
 
 	return <GoalsContext.Provider value={{
@@ -136,10 +149,10 @@ const GoalsProvider = (props) => {
 		occurrences: domainState.occurrences,
 		ledgerEntries: domainState.ledgerEntries,
 		currencies: currencies,
-		walletBalances: getWalletBalances(domainState.ledgerEntries, currencies),
+		walletBalances: serverWallet.length > 0 ? serverWallet.map(balance => ({currency: {id: balance.currencyId, name: balance.name, symbol: balance.symbol}, balance: balance.balance})) : getWalletBalances(domainState.ledgerEntries, currencies),
 		stores: stores,
 		storeItems: storeItems,
-		purchases: domainState.purchases,
+		purchases: serverPurchases,
 		addOneshot:addOneshot,
 		addRoutine:addRoutine,
 		completeGoalOccurrence:completeGoalOccurrence,

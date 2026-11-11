@@ -28,9 +28,8 @@ function AppProvided () {
 
 	/** EVENTS */
 
-	return (
-		<div className='background-bg'>{sessionContext.logged() ? currentPage : <LoginComponent/>}</div>
-	);
+	if (!sessionContext.ready) return <div className='background-bg'/>;
+	return <div className='background-bg'>{sessionContext.logged() ? currentPage : <LoginComponent/>}</div>;
 } 
 
 function App() {

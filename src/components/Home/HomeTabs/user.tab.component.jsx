@@ -5,11 +5,13 @@ import { AvatarSlot } from "../../../models/avatar.model";
 import PlayerAvatar from "../../Avatar/player-avatar.component";
 import { ActivityPackagesContext } from "../../../context/activity-packages.context";
 import PackageConfigurationForm from "../../Packages/package-configuration-form.component";
+import { SessionContext } from "../../../context/session.context";
 
 
 function UserTabComponent (){
 
 	const {profile, avatarAssets, selectAvatarAsset} = useContext(PlayerContext);
+	const {logout} = useContext(SessionContext);
 	const goalsContext = useContext(GoalsContext);
 	const {catalog, installations, isInstalled, installPackage} = useContext(ActivityPackagesContext);
 	const [configuringPackage, setConfiguringPackage] = useState(null);
@@ -23,7 +25,7 @@ function UserTabComponent (){
 		<h2 className="game-page__heading">Player</h2>
 		<article className="game-card player-profile">
 			<PlayerAvatar avatar={profile?.avatar} avatarAssets={avatarAssets} label={`${profile?.displayName ?? "Player"} avatar`} variant="profile" />
-			<div><h3>{profile?.displayName ?? "Player"}</h3><p className="muted">Your character is composed from a local avatar catalog.</p></div>
+			<div><h3>{profile?.displayName ?? "Player"}</h3><p className="muted">Your character is composed from a local avatar catalog.</p><button type="button" className="game-button game-button--secondary" onClick={logout}>Sign out</button></div>
 		</article>
 		<section className="game-card">
 			<h3>Package Library</h3>
@@ -38,8 +40,8 @@ function UserTabComponent (){
 				const installation = installations.find(item => item.packageId === packageDefinition.id && item.packageVersion === packageDefinition.version);
 				return <div className="package-configuration__summary" key={`${packageDefinition.id}-configuration`}><h4>{packageDefinition.name} configuration</h4>{packageDefinition.parameters.map(parameter => <div className="split-line" key={parameter.id}><span>{parameter.label}</span><strong>{installation.configuration[parameter.id]}</strong></div>)}</div>;
 			})}
-			{configuringPackage && <PackageConfigurationForm packageDefinition={configuringPackage} onCancel={() => setConfiguringPackage(null)} onInstall={values => {
-				const result = installPackage(configuringPackage.id, values);
+			{configuringPackage && <PackageConfigurationForm packageDefinition={configuringPackage} onCancel={() => setConfiguringPackage(null)} onInstall={async values => {
+				const result = await installPackage(configuringPackage.id, values);
 				if (result.installation) setConfiguringPackage(null);
 				return result;
 			}} />}
@@ -48,7 +50,7 @@ function UserTabComponent (){
 			<h3>Appearance</h3>
 			{appearanceSlots.map(slot => <div className="appearance-choice" key={slot}>
 				<h4>{slot === AvatarSlot.HAIR ? "Hair" : "Outfit"}</h4>
-				<div className="appearance-choice__options">{avatarAssets.filter(asset => asset.slot === slot).map(asset => <button type="button" className="game-button game-button--secondary" key={asset.id} onClick={() => selectAvatarAsset(slot, asset.id)} aria-pressed={profile?.avatar.selected[slot] === asset.id}>{asset.label}{profile?.avatar.selected[slot] === asset.id ? " selected" : ""}</button>)}</div>
+				<div className="appearance-choice__options">{avatarAssets.filter(asset => asset.slot === slot).map(asset => <button type="button" className="game-button game-button--secondary" key={asset.id} onClick={() => selectAvatarAsset(slot, asset.id)} aria-pressed={profile?.avatar?.selected?.[slot] === asset.id}>{asset.label}{profile?.avatar?.selected?.[slot] === asset.id ? " selected" : ""}</button>)}</div>
 			</div>)}
 		</section>
 		<section className="game-card"><h3>Wallet</h3>

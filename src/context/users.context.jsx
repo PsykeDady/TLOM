@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { AvatarSlot, createAvatarAsset, createPlayerAvatar } from "../models/avatar.model";
 import { createPlayerProfile } from "../models/player-profile.model";
 import { updatePlayerAvatarSelection } from "../domain/avatar.service";
@@ -8,6 +8,7 @@ import hairDark from "../assets/avatar/hair-dark.svg";
 import hairPink from "../assets/avatar/hair-pink.svg";
 import topPurple from "../assets/avatar/top-purple.svg";
 import topCyan from "../assets/avatar/top-cyan.svg";
+import { tlomApi } from "../api/tlom-api.client";
 
 const avatarAssets = [
 	createAvatarAsset({id: "body-default", slot: AvatarSlot.BODY, src: bodyDefault, order: 10, label: "Default body"}),
@@ -25,12 +26,13 @@ export const PlayerContext = React.createContext({
 }); 
 
 function PlayerProvider(props) {
-	const [profile, setProfile] = useState(() => createPlayerProfile({
-		id: "player-psyke",
-		displayName: "PsykeDady",
-		avatar: createPlayerAvatar({selected: {BODY: "body-default", EYES: "eyes-violet", TOP: "top-purple", HAIR: "hair-dark"}})
-	}));
-	const selectAvatarAsset = (slot, assetId) => setProfile(currentProfile => ({
+	const [profile, setProfile] = useState(null);
+	useEffect(() => { tlomApi.me().then(player => setProfile(current => createPlayerProfile({
+		id: player.id,
+		displayName: player.displayName,
+		avatar: current?.avatar ?? createPlayerAvatar({selected: {BODY: "body-default", EYES: "eyes-violet", TOP: "top-purple", HAIR: "hair-dark"}})
+	}))).catch(() => {}); }, []);
+	const selectAvatarAsset = (slot, assetId) => setProfile(currentProfile => currentProfile && ({
 		...currentProfile,
 		avatar: updatePlayerAvatarSelection(currentProfile.avatar, avatarAssets, slot, assetId)
 	}));

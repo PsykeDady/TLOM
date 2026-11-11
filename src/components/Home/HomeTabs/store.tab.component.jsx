@@ -29,8 +29,8 @@ function StoreTabComponent() {
 					const currency = currenciesById.get(item.price.currencyId);
 					const balance = goalsContext.walletBalances.find(itemBalance => itemBalance.currency.id === item.price.currencyId)?.balance ?? 0;
 					const canAfford = balance >= item.price.amount;
-					return <article key={item.id} className="game-card game-card--elevated store-item"><div className="art-slot" aria-hidden="true">◇</div><div className="store-item__content"><div className="split-line"><h4>{item.name}</h4><span className={`status-badge ${canAfford ? "status-badge--completed" : "status-badge--skipped"}`}>{canAfford ? "Available" : "Need more currency"}</span></div><p className="muted">{item.description}</p><p className="reward-badge">{item.price.amount} {currency?.symbol ?? item.price.currencyId}</p><button type="button" className="game-button" onClick={() => goalsContext.purchaseStoreItem(store.id, item.id)} disabled={!canAfford} aria-label={`Buy ${item.name} for ${item.price.amount} ${currency?.symbol ?? item.price.currencyId}`}>
-							{canAfford ? "Buy reward" : "Not enough currency"}
+					return <article key={item.id} className="game-card game-card--elevated store-item"><div className="art-slot" aria-hidden="true">◇</div><div className="store-item__content"><div className="split-line"><h4>{item.name}</h4><span className={`status-badge ${canAfford ? "status-badge--completed" : "status-badge--skipped"}`}>{canAfford ? "Available" : "Need more currency"}</span></div><p className="muted">{item.description}</p><p className="reward-badge">{item.price.amount} {currency?.symbol ?? item.price.currencyId}</p><button type="button" className="game-button" onClick={() => goalsContext.purchaseStoreItem(store.id, item.id)} aria-label={`Buy ${item.name} for ${item.price.amount} ${currency?.symbol ?? item.price.currencyId}`}>
+							Buy reward
 						</button>
 					</div></article>;
 				})}
