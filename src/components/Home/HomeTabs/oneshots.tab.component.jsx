@@ -1,41 +1,32 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useState } from "react";
 import GoalConstants from "../../../constants/goal.const";
 import { GoalsContext } from "../../../context/goals.context";
+import { LocalizationContext } from "../../../context/localization.context";
 import AddTaskComponent from "../../misc/addtask.component";
 import ShowTaskComponent from "./ShowTask/showtask.component";
 import { getGoalOccurrenceItems } from "../../../domain/goal.service";
 
-function OneshotsTabComponent (props){
+function OneshotsTabComponent (){
 
 	const goalsContext = useContext(GoalsContext);
-	let [addModal,flagAddModal]=useState(false); 
-
-	useEffect(()=>{},[goalsContext.oneshots])
-
-	let onAddClick = () => {
-		flagAddModal(true)
-	}
+	const {t} = useContext(LocalizationContext);
+	let [addModal,flagAddModal]=useState(false);
 
 	return addModal ? <AddTaskComponent
 		onBackdropClick={()=>flagAddModal(false)}
-		title="Add Oneshot"
+		title={t("oneshots.addTitle")}
 		onAddClick={goalsContext.addOneshot}
-	></AddTaskComponent> : <div className="container">		
-		<div className="row">
-			<div className="col-12">
-				<ShowTaskComponent
-					tasks={getGoalOccurrenceItems(goalsContext.goals, goalsContext.occurrences, GoalConstants.ONESHOTS)}
-					header={["Name","Description","Timeline"]}
-					formatdate="yyyy/mm/dd hh:mm"
-				>
-				</ShowTaskComponent>
-			</div>
+		scheduled
+	></AddTaskComponent> : <section className="game-page">
+		<p className="section-eyebrow">{t("oneshots.eyebrow")}</p>
+		<h2 className="game-page__heading">{t("oneshots.title")}</h2>
+		<p className="game-page__intro">{t("oneshots.intro")}</p>
+		<ShowTaskComponent
+			tasks={getGoalOccurrenceItems(goalsContext.goals, goalsContext.occurrences, GoalConstants.ONESHOTS)}
+			emptyLabel={t("oneshots.empty")}
+		/>
+		<div className="action-row action-row--single">
+			<button type="button" className="game-button" onClick={()=>flagAddModal(true)}>+ {t("oneshots.add")}</button>
 		</div>
-		<div className="row">
-			<div className="col-12 p-3">
-				<button type="button" className=" accent-bg  pull-right light-primary-fg circle-shape fa fa-plus blur-box-inactive" onClick={()=>onAddClick()}>
-				</button>
-				</div>
-		</div>
-	</div>;
+	</section>;
 } export default OneshotsTabComponent

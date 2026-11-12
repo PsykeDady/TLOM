@@ -1,7 +1,7 @@
-
-import {useContext,useEffect,useState} from "react";
+import { useContext, useState } from "react";
 import { GoalsContext } from "../../../context/goals.context";
 import GoalConstants from "../../../constants/goal.const";
+import { LocalizationContext } from "../../../context/localization.context";
 import AddTaskComponent from "../../misc/addtask.component";
 import ShowTaskComponent from "./ShowTask/showtask.component";
 import { getGoalOccurrenceItems } from "../../../domain/goal.service";
@@ -9,34 +9,24 @@ import { getGoalOccurrenceItems } from "../../../domain/goal.service";
 
 function RoutinesTabComponent () {
 	const goalsContext = useContext(GoalsContext);
-	let [addModal,flagAddModal]=useState(false); 
-
-	useEffect(()=>{},[goalsContext.oneshots])
-
-	let onAddClick = () => {
-		flagAddModal(true)
-	}
+	const {t} = useContext(LocalizationContext);
+	let [addModal,flagAddModal]=useState(false);
 
 	return addModal ? <AddTaskComponent
 		onBackdropClick={()=>flagAddModal(false)}
-		title="Add Routine"
+		title={t("routines.addTitle")}
 		onAddClick={goalsContext.addRoutine}
 		routines
-	></AddTaskComponent> : <div className="container">		
-		<div className="row">
-			<div className="col-12">
-				<ShowTaskComponent
-					tasks={getGoalOccurrenceItems(goalsContext.goals, goalsContext.occurrences, GoalConstants.ROUTINES)}
-					header={["Name","Description","Repeat on"]}
-					formatdate=""
-				/>
-			</div>
+	></AddTaskComponent> : <section className="game-page">
+		<p className="section-eyebrow">{t("routines.eyebrow")}</p>
+		<h2 className="game-page__heading">{t("routines.title")}</h2>
+		<p className="game-page__intro">{t("routines.intro")}</p>
+		<ShowTaskComponent
+			tasks={getGoalOccurrenceItems(goalsContext.goals, goalsContext.occurrences, GoalConstants.ROUTINES)}
+			emptyLabel={t("routines.empty")}
+		/>
+		<div className="action-row action-row--single">
+			<button type="button" className="game-button" onClick={()=>flagAddModal(true)}>+ {t("routines.add")}</button>
 		</div>
-		<div className="row">
-			<div className="col-12 p-3">
-				<button type="button" className=" accent-bg  pull-right light-primary-fg circle-shape fa fa-plus blur-box-inactive" onClick={()=>onAddClick()}>
-				</button>
-				</div>
-		</div>
-	</div>;
+	</section>;
 } export default RoutinesTabComponent

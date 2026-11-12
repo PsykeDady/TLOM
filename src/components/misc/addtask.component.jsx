@@ -1,113 +1,62 @@
-import React, { useState } from "react";
-import ChooseFrequencyComponent from "./choose.frequency.component";
+import { useContext, useEffect, useState } from "react";
+import { LocalizationContext } from "../../context/localization.context";
+import { nextQuarterHour, toLocalDateTimeInput } from "../../domain/datetime.service";
 
-const FREQUENCY_WEEKLY = "WEEKLY"
-const FREQUENCY_MONTHLY = "MONTLY"
+function AddTaskComponent(props) {
+	const {t} = useContext(LocalizationContext);
+	const [name, setName] = useState("");
+	const [description, setDescription] = useState("");
+	const [scheduledAt, setScheduledAt] = useState(() => toLocalDateTimeInput(nextQuarterHour()));
+	const [error, setError] = useState(null);
 
-const AddTaskComponent = (props) => {
+	const delayed = Boolean(props.scheduled);
 
+	useEffect(() => {
+		const onKeyDown = event => { if (event.key === "Escape") props.onBackdropClick(); };
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, [props]);
 
-	let [name,setName] = useState("")
-	let [description,setDescription] = useState("")
-	let [frequency,setFrequency] = useState("")
-
-	let handleAdd = () => {
-		if(name===""){
-			alert("name is required field"); 
-			return; 
+	const handleAdd = () => {
+		if (!name.trim()) {
+			setError(t("addtask.nameRequired"));
+			return;
 		}
-		if(props["description"] && description==="") {
-			let confirmed=window.confirm("description is empty, are you sure?"); 
-			if(!confirmed) return; 
+		const date = delayed ? new Date(scheduledAt) : new Date();
+		if (Number.isNaN(date.getTime())) {
+			setError(t("addtask.invalidDate"));
+			return;
 		}
-		props.onAddClick(name,description,[],new Date())
+		props.onAddClick(name.trim(), description.trim(), [], date);
 		props.onBackdropClick();
-	}
+	};
 
-	let chooseFrequency = 
-	<React.Fragment>
-		<p onClick={()=>setFrequency(FREQUENCY_WEEKLY)}>
-			Weekly
-		</p>
-		<p onClick={()=>setFrequency(FREQUENCY_MONTHLY)}>
-			Monthly
-		</p>
-	</React.Fragment>
-
-	let chooseDate = props["routines"] ? 
-	<div className="row mt-2">
-		<div className="col-10 offset-1 p-1">
-			<div className="white-convex-box">
-
-				{	
-					frequency===FREQUENCY_WEEKLY ? 
-						<ChooseFrequencyComponent
-							onBack = {() => setFrequency("")}
-							weekly
-						/> 
-					:
-					frequency===FREQUENCY_MONTHLY ? 
-						<ChooseFrequencyComponent
-							onBack = {() => setFrequency("")}
-							monthly
-						/> 
-					:
-					chooseFrequency 
-				}
+	return <div className="modal-layer" role="presentation">
+		<div className="modal-backdrop" onClick={() => props.onBackdropClick()} aria-hidden="true" />
+		<section className="form-modal" role="dialog" aria-modal="true" aria-label={props.title}>
+			<header className="form-modal__header">
+				<h2>{props.title}</h2>
+				<button type="button" className="icon-button" onClick={() => props.onBackdropClick()} aria-label={t("common.close")}>✕</button>
+			</header>
+			<label className="field">
+				<span className="field__label">{t("addtask.name")}</span>
+				<input type="text" value={name} onChange={event => setName(event.target.value)} placeholder={t("addtask.namePlaceholder")} />
+			</label>
+			<label className="field">
+				<span className="field__label">{t("addtask.description")}</span>
+				<textarea rows={3} value={description} onChange={event => setDescription(event.target.value)} placeholder={t("addtask.descriptionPlaceholder")} />
+			</label>
+			{delayed && <label className="field">
+				<span className="field__label">{t("addtask.when")}</span>
+				<input type="datetime-local" value={scheduledAt} onChange={event => setScheduledAt(event.target.value)} />
+			</label>}
+			{error && <p className="form-modal__error" role="alert">{error}</p>}
+			<div className="form-modal__actions">
+				<button type="button" className="game-button game-button--secondary" onClick={() => props.onBackdropClick()}>{t("common.cancel")}</button>
+				<button type="button" className="game-button" onClick={handleAdd}>{t("common.add")}</button>
 			</div>
-		</div>
-	</div>:"";
-
-	return <div className="">
-
-		<div className="backdrop" onClick={()=>props.onBackdropClick()}></div>
-
-		<div className="position-absolute translate-middle top-50 start-50 rounded primary-bg p-3 w-75">
-			<div className="container">
-				<div className="row">
-					<div className="col">
-						<legend className="h2 border-bottom border-1">{props.title??""}</legend>
-					</div>
-				</div>
-				<div className="row">
-					<div className="col-12">
-						<input 
-							className="form-control smallinputtext"
-							type="text"
-							placeholder={"insert task name here..."}
-							value={name}
-							onChange={(event)=>setName(event.target.value)}
-						/>
-					</div>
-				</div>
-				<div className="row mt-2">
-					<div className="col-12">
-						<textarea
-							className="form-control smallinputtext"
-							rows={4}
-							placeholder={"insert task description here..."}
-							value={description}
-							onChange={(event)=>setDescription(event.target.value)}
-						/>
-					</div>
-				</div>
-				{chooseDate}
-				<hr className="foreground-fg" />
-				<div className="row">
-					<div className="col-12 p-1">
-						<button className="btn btn-success col-12"
-						onClick={handleAdd}>
-							Add
-						</button>
-					</div>
-					<div className="col-12 p-1">
-						<button className="btn btn-danger col-12"  onClick={()=>props.onBackdropClick()}>
-							Cancel
-						</button>
-					</div>
-				</div>
-			</div>
-		</div>
-	</div>
+		</section>
+	</div>;
 }
+
 export default AddTaskComponent;

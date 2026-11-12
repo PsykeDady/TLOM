@@ -1,27 +1,18 @@
 import React, { useContext } from "react";
 import { SessionContext } from "../context/session.context";
+import { browserLanguages, detectLocale, translate } from "../i18n/messages";
 
 function LoginComponent () {
 
-	let sessionContext = useContext(SessionContext)
+	const sessionContext = useContext(SessionContext);
+	const t = (key, values) => translate(detectLocale(browserLanguages()), key, values);
 
-	return <div className="container rounded primary-bg pb-3 pt-1">
-		<div className="row">
-			<div className="col-12 text-center foreground-fg">
-				<h2>{"Login/Registration"}</h2>
-			</div>
-		</div>
-		<div className="row">
-			<div className="col-10 offset-1">
-				<hr className="foreground-fg"/>
-			</div>
-		</div>
-		<div className="row mt-5 mb-2">
-			<div className="col-12">
-				<button className="btn btn-success col-10 offset-1 fw-bolder" onClick={sessionContext.login}>
-					Sign in
-				</button>
-			</div>
-		</div>
-	</div>
-} export default LoginComponent; 
+	return <main className="login-screen">
+		<section className="game-card login-card">
+			<p className="section-eyebrow">{t("app.name")}</p>
+			<h1 className="game-page__heading">{t("login.title")}</h1>
+			<p className="muted">{t("login.hint")}</p>
+			<button type="button" className="game-button" onClick={sessionContext.login}>{t("login.signIn")}</button>
+		</section>
+	</main>;
+} export default LoginComponent;

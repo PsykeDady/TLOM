@@ -1,10 +1,14 @@
 import {
+	DURATION_UNITS,
 	checkpointView,
 	daysToSeconds,
 	elapsedSeconds,
 	formatDuration,
 	isRecordBeaten,
-	secondsToDays
+	secondsToDays,
+	durationText,
+	durationToSeconds,
+	splitDuration
 } from "./challenge.service";
 
 const DAY = 86400;
@@ -57,5 +61,38 @@ describe("challenge run records", () => {
 		expect(daysToSeconds("")).toBeNull();
 		expect(secondsToDays(63 * DAY + 300)).toBe(63);
 		expect(secondsToDays(null)).toBe(0);
+	});
+});
+
+describe("challenge duration units", () => {
+	it("offers minutes as the smallest unit", () => {
+		expect(DURATION_UNITS).toEqual(["minutes", "hours", "days"]);
+	});
+
+	it("converts a typed amount into seconds", () => {
+		expect(durationToSeconds(30, "minutes")).toBe(30 * 60);
+		expect(durationToSeconds(2, "hours")).toBe(2 * 3600);
+		expect(durationToSeconds(90, "days")).toBe(90 * DAY);
+		expect(durationToSeconds(90)).toBe(90 * DAY);
+		expect(durationToSeconds(0, "days")).toBeNull();
+		expect(durationToSeconds(-3, "hours")).toBeNull();
+		expect(durationToSeconds("abc", "minutes")).toBeNull();
+		expect(durationToSeconds(5, "weeks")).toBeNull();
+	});
+
+	it("reloads a stored value in the largest unit that divides it exactly", () => {
+		expect(splitDuration(90 * DAY)).toEqual({amount: 90, unit: "days"});
+		expect(splitDuration(6 * 3600)).toEqual({amount: 6, unit: "hours"});
+		expect(splitDuration(45 * 60)).toEqual({amount: 45, unit: "minutes"});
+		expect(splitDuration(0)).toEqual({amount: 0, unit: "minutes"});
+		expect(splitDuration(90 * 60 + 30)).toEqual({amount: 91, unit: "minutes"});
+	});
+
+	it("renders localized durations through the translation function", () => {
+		const t = (key, values) => ({key, values});
+		expect(durationText(90 * DAY, t)).toEqual({key: "duration.days", values: {count: 90}});
+		expect(durationText(3600 * 2, t)).toEqual({key: "duration.hours", values: {count: 2}});
+		expect(durationText(1800, t)).toEqual({key: "duration.minutes", values: {count: 30}});
+		expect(durationText(5, t)).toEqual({key: "duration.seconds", values: {count: 5}});
 	});
 });
