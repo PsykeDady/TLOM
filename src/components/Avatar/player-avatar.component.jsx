@@ -10,7 +10,7 @@ function PlayerAvatar({avatar, avatarAssets, label = "Player avatar", variant = 
 	const hairColor = layers.find(layer => layer.slot === AvatarSlot.HAIR_COLOR)?.color;
 	const skin = layers.find(layer => layer.slot === AvatarSlot.SKIN);
 	const heldItem = layers.find(layer => layer.slot === AvatarSlot.WEAPON)?.id;
-	const showGrip = skin && ["weapon-staff", "weapon-bow"].includes(heldItem);
+	const showGrip = skin && heldItem === "weapon-staff";
 
 	return <div className={`player-avatar player-avatar--${variant}`} role="img" aria-label={label}>
 		{layers.map(layer => {
@@ -21,7 +21,7 @@ function PlayerAvatar({avatar, avatarAssets, label = "Player avatar", variant = 
 			}
 			return <img key={layer.id} src={layer.src} alt="" aria-hidden="true" />;
 		})}
-		{showGrip && <img className={`player-avatar__grip player-avatar__grip--${heldItem}`} src={skin.src} alt="" aria-hidden="true" />}
+		{showGrip && <img className="player-avatar__grip" src={skin.src} alt="" aria-hidden="true" />}
 	</div>;
 }
 

@@ -476,5 +476,4 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--color-cyan); ou
 
 /* Show the gripping hand in front of the held prop. Coordinates follow the 32×40 sprite. */
 .player-avatar img { object-fit: contain; }
-.player-avatar__grip--weapon-staff,
-.player-avatar__grip--weapon-bow { clip-path: inset(72.5% 75% 22.5% 18.75%); }
+.player-avatar__grip { clip-path: inset(72.5% 75% 22.5% 18.75%); }
