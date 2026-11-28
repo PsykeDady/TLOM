@@ -32,7 +32,7 @@ function AddTaskComponent(props) {
 	};
 
 	return <div className="modal-layer" role="presentation">
-		<div className="modal-backdrop" onClick={() => props.onBackdropClick()} aria-hidden="true" />
+		<div className="game-modal-backdrop" onClick={() => props.onBackdropClick()} aria-hidden="true" />
 		<section className="form-modal" role="dialog" aria-modal="true" aria-label={props.title}>
 			<header className="form-modal__header">
 				<h2>{props.title}</h2>

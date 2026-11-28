@@ -20,6 +20,20 @@ describe("tlomApi", () => {
                 expect(fetchMock.mock.calls[1][1].headers["If-None-Match"]).toBe("\"1\"");
         });
 
+        it("stops waiting for an avatar save when the request stalls", async () => {
+                jest.useFakeTimers();
+                try {
+                        jest.spyOn(global, "fetch").mockImplementation((_, {signal}) => new Promise((resolve, reject) => {
+                                signal.addEventListener("abort", () => reject(new Error("aborted")), {once: true});
+                        }));
+                        const result = expect(tlomApi.updateAvatar({})).rejects.toThrow("aborted");
+                        jest.advanceTimersByTime(10000);
+                        await result;
+                } finally {
+                        jest.useRealTimers();
+                }
+        });
+
         it("sends installation as intent while preserving Accept headers", async () => {
                 const fetchMock = jest.spyOn(global, "fetch").mockResolvedValue(response({body: {packageId: "study-focus"}}));
 

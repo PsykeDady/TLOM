@@ -14,9 +14,21 @@ const oidc = new UserManager({
 });
 let signinCallback;
 
+function finishSigninRedirect() {
+	return signinCallback ||= oidc.signinRedirectCallback().finally(() => {
+		const url = new URL(window.location.href);
+		for (const key of ["code", "state", "session_state", "iss", "error", "error_description", "error_uri"]) {
+			url.searchParams.delete(key);
+		}
+		window.history.replaceState(window.history.state, document.title, url);
+		signinCallback = undefined;
+	});
+}
+
 export const SessionContext = React.createContext({
 		firstTime :true,
 		loggedToken:"",
+		loginError:false,
 		loggedUser:"",
 		login: () => {},
 		logout: () => {},
@@ -32,34 +44,65 @@ function SessionProvider (props) {
 	let [token,setToken] = useState ("");
 	let [status, setStatus] = useState(StatusConstants.STATUS_INITIAL);
 	let [ready, setReady] = useState(false);
+	const [loginError, setLoginError] = useState(false);
 
 	useEffect(() => {
 		let active = true;
-		const session = new URLSearchParams(window.location.search).has("code")
-			? (signinCallback ||= oidc.signinRedirectCallback().then(currentUser => {
-				window.history.replaceState({}, document.title, window.location.pathname);
-				return currentUser;
-			}))
-			: oidc.getUser();
-		session.then(currentUser => {
+		const clearSession = () => {
+			if (!active) return;
+			setUser("");
+			setToken("");
+			setAccessToken(null);
+			setStatus(StatusConstants.STATUS_INITIAL);
+		};
+		const loadSession = currentUser => {
 			if (!active || !currentUser || currentUser.expired) return;
+			setAccessToken(currentUser.access_token);
 			setUser(currentUser.profile.preferred_username || currentUser.profile.sub);
 			setToken(currentUser.access_token);
-			setAccessToken(currentUser.access_token);
 			setStatus(StatusConstants.STATUS_HOME);
+		};
+
+		const removeLoaded = oidc.events.addUserLoaded(loadSession);
+		const removeUnloaded = oidc.events.addUserUnloaded(clearSession);
+		const removeExpired = oidc.events.addAccessTokenExpired(clearSession);
+
+		const query = new URLSearchParams(window.location.search);
+		const returningFromLogin = query.has("code") || (query.has("error") && query.has("state"));
+		const session = returningFromLogin
+			? finishSigninRedirect()
+			: oidc.getUser().then(currentUser => currentUser?.expired && currentUser.refresh_token
+				? oidc.signinSilent()
+				: currentUser);
+		session.then(loadSession).catch(() => {
+			clearSession();
+			if (active && returningFromLogin) setLoginError(true);
 		}).finally(() => { if (active) setReady(true); });
-		return () => { active = false; };
+
+		return () => {
+			active = false;
+			removeLoaded();
+			removeUnloaded();
+			removeExpired();
+		};
 	}, []);
 
-	let login = () => oidc.signinRedirect();
-	
+	const login = async () => {
+		setLoginError(false);
+		try {
+			await oidc.signinRedirect();
+		} catch (_) {
+			setLoginError(true);
+		}
+	};
+
 	let logout = async () => {
-		setUser("")
-		setToken("")
-		setAccessToken("");
-		setStatus(StatusConstants.STATUS_INITIAL)
+		setUser("");
+		setToken("");
+		setAccessToken(null);
+		setStatus(StatusConstants.STATUS_INITIAL);
 		await oidc.signoutRedirect();
-	}
+	};
 
 	let logged = () => {
 		return user!=="" || token !== ""; 
@@ -68,6 +111,7 @@ function SessionProvider (props) {
 	return <SessionContext.Provider value={{
 			firstTime :true,
 			loggedToken:token,
+			loginError,
 			loggedUser:user,
 			login: login, 
 			logout: logout,

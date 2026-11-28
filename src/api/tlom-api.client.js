@@ -27,8 +27,26 @@ export async function getCached(path) {
 	return data;
 }
 
+async function updateAvatar(avatar) {
+	const controller = new AbortController();
+	const timeout = setTimeout(() => controller.abort(), 10000);
+	try {
+		return await request("/me/avatar", {
+			method: "PUT",
+			headers: {"Content-Type": "application/json"},
+			body: JSON.stringify({avatar}),
+			signal: controller.signal
+		});
+	} finally {
+		clearTimeout(timeout);
+	}
+}
+
 export const tlomApi = {
 	me: () => getCached("/me"),
+	avatarCatalog: () => getCached("/avatar/catalog"),
+	avatarAssetUrl: assetId => `${API_URL}/avatar/assets/${encodeURIComponent(assetId)}.svg`,
+	updateAvatar,
 	localization: locale => getCached(`/localization/${locale}`),
 	packages: () => getCached("/packages"),
 	journey: () => request("/me/journey"),

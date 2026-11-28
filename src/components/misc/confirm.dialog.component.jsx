@@ -11,7 +11,7 @@ function ConfirmDialog({title, message, warning, confirmLabel, destructive = fal
 	}, [onCancel]);
 
 	return <div className="modal-layer confirm-dialog-layer">
-		<div className="modal-backdrop confirm-dialog-backdrop" onClick={onCancel} aria-hidden="true" />
+		<div className="game-modal-backdrop confirm-dialog-backdrop" onClick={onCancel} aria-hidden="true" />
 		<section className="form-modal confirm-dialog" role="alertdialog" aria-modal="true" aria-label={title}>
 			<header className="form-modal__header">
 				<h2>{title}</h2>

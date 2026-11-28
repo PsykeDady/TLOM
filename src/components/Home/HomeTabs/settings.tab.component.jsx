@@ -1,6 +1,5 @@
 import { useContext, useState } from "react";
 import { PlayerContext } from "../../../context/users.context";
-import { AvatarSlot } from "../../../models/avatar.model";
 import PlayerAvatar from "../../Avatar/player-avatar.component";
 import { SessionContext } from "../../../context/session.context";
 import { LocalizationContext } from "../../../context/localization.context";
@@ -8,19 +7,20 @@ import { tlomApi } from "../../../api/tlom-api.client";
 import { reloadApp } from "../../../domain/reload.service";
 import { DEV_TOOLS_ENABLED } from "../../../config/dev-tools";
 import ConfirmDialog from "../../misc/confirm.dialog.component";
+import AvatarEditorModal from "../../Avatar/avatar-editor.modal.component";
 
 const LOCALE_LABELS = {auto: "settings.languageAuto", it: "settings.languageIt", en: "settings.languageEn"};
 
 function SettingsTabComponent (){
 
-	const {profile, avatarAssets, selectAvatarAsset} = useContext(PlayerContext);
+	const {profile, avatarAssets} = useContext(PlayerContext);
 	const {logout} = useContext(SessionContext);
 	const {t, preference, setPreference, availableLocales} = useContext(LocalizationContext);
 	const [pendingReset, setPendingReset] = useState(null);
 	const [busy, setBusy] = useState(false);
 	const [feedback, setFeedback] = useState(null);
 
-	const appearanceSlots = [AvatarSlot.HAIR, AvatarSlot.TOP];
+	const [avatarEditorOpen, setAvatarEditorOpen] = useState(false);
 
 	const message = code => { const key = `settings.error.${code}`; const text = t(key); return text === key ? code : text; };
 
@@ -59,11 +59,9 @@ function SettingsTabComponent (){
 		</section>
 		<section className="game-card">
 			<h3>{t("settings.appearance")}</h3>
-			{appearanceSlots.map(slot => <div className="appearance-choice" key={slot}>
-				<h4>{slot === AvatarSlot.HAIR ? t("settings.hair") : t("settings.outfit")}</h4>
-				<div className="appearance-choice__options">{avatarAssets.filter(asset => asset.slot === slot).map(asset => <button type="button" className="game-button game-button--secondary" key={asset.id} onClick={() => selectAvatarAsset(slot, asset.id)} aria-pressed={profile?.avatar?.selected?.[slot] === asset.id}>{asset.label}{profile?.avatar?.selected?.[slot] === asset.id ? ` · ${t("common.selected")}` : ""}</button>)}</div>
-			</div>)}
+			<button type="button" className="game-button game-button--secondary" onClick={() => setAvatarEditorOpen(true)}>{t("settings.avatarEdit")}</button>
 		</section>
+		{avatarEditorOpen && <AvatarEditorModal onClose={() => setAvatarEditorOpen(false)} />}
 		<section className="game-card">
 			<h3>{t("settings.account")}</h3>
 			<button type="button" className="game-button game-button--secondary" onClick={logout}>{t("settings.signOut")}</button>
@@ -108,5 +106,6 @@ function SettingsTabComponent (){
 			onConfirm={() => runReset("database")}
 			onCancel={() => setPendingReset(null)}
 		/>}
+
 	</section>;
 } export default SettingsTabComponent

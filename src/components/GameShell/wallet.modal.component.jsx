@@ -20,7 +20,7 @@ export default function WalletModal({open, onClose}) {
 	if (!open) return null;
 
 	return <div className="modal-layer" role="presentation">
-		<div className="modal-backdrop" onClick={onClose} aria-hidden="true" />
+		<div className="game-modal-backdrop" onClick={onClose} aria-hidden="true" />
 		<section className="wallet-modal" role="dialog" aria-modal="true" aria-label={t("wallet.title")}>
 			<header className="wallet-modal__header">
 				<h2>{t("wallet.title")}</h2>

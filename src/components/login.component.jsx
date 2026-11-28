@@ -12,6 +12,7 @@ function LoginComponent () {
 			<p className="section-eyebrow">{t("app.name")}</p>
 			<h1 className="game-page__heading">{t("login.title")}</h1>
 			<p className="muted">{t("login.hint")}</p>
+			{sessionContext.loginError && <p className="notice notice--warning" role="alert">{t("login.failed")}</p>}
 			<button type="button" className="game-button" onClick={sessionContext.login}>{t("login.signIn")}</button>
 		</section>
 	</main>;

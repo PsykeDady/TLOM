@@ -1,6 +1,6 @@
 import { AvatarSlot, createAvatarAsset, createPlayerAvatar } from "../models/avatar.model";
 import { createPlayerProfile } from "../models/player-profile.model";
-import { getAvatarLayers, updatePlayerAvatarSelection } from "./avatar.service";
+import { DEFAULT_AVATAR_SELECTION, getAvatarLayers, isAvatarSelectionConforming, updatePlayerAvatarSelection } from "./avatar.service";
 
 describe("avatar composition", () => {
 	const body = createAvatarAsset({id: "body-default", slot: AvatarSlot.BODY, src: "body.svg", order: 10});
@@ -42,5 +42,23 @@ describe("avatar composition", () => {
 		expect(profile).toMatchObject({id: "player-psyke", displayName: "PsykeDady"});
 		expect(updatedAvatar).not.toBe(profile.avatar);
 		expect(catalog).toEqual([hairPink, top, body, eyes, hairDark]);
+	});
+
+	it("detects legacy avatar selections as non-conforming", () => {
+		const legacyAvatar = createPlayerAvatar({selected: {BODY: "body-default", HAIR: "hair-pink", EYES: "eyes-violet"}});
+		expect(isAvatarSelectionConforming(legacyAvatar, catalog)).toBe(false);
+	});
+
+	it("detects an unknown asset selection as non-conforming", () => {
+		const legacyAvatar = createPlayerAvatar({selected: {BODY: "body-default", HAIR: "unknown-hair", EYES: "eyes-violet"}});
+		expect(isAvatarSelectionConforming(legacyAvatar, catalog)).toBe(false);
+	});
+
+	it("recognizes the complete base selection as conforming", () => {
+		const assets = Object.entries(DEFAULT_AVATAR_SELECTION).map(([slot, id]) =>
+			createAvatarAsset({id, slot, src: `${id}.svg`}))
+		;
+		const baseAvatar = createPlayerAvatar({selected: DEFAULT_AVATAR_SELECTION});
+		expect(isAvatarSelectionConforming(baseAvatar, assets)).toBe(true);
 	});
 });
