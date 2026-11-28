@@ -160,6 +160,14 @@ export const MANUAL_SECTIONS = [
 					it: "Alcuni pacchetti chiedono un valore, per esempio quante monete vale un'attività. Quel valore resta visibile nella scheda del pacchetto installato.",
 					en: "Some packages ask for a value, for example how many coins an activity is worth. That value stays visible on the installed package card."
 				}
+			},
+			{
+				id: "packages.uninstall",
+				title: {it: "Disinstallare un pacchetto", en: "Uninstalling a package"},
+				body: {
+					it: "Da Pacchetti puoi disinstallare ciò che hai installato: obiettivi, missioni e negozi del pacchetto spariscono dal gioco. Lo storico del portafoglio e gli acquisti restano, e reinstallando il pacchetto non puoi guadagnare due volte la stessa ricompensa.",
+					en: "From Packages you can uninstall what you installed: the goals, missions and stores of that package disappear from the game. Wallet history and purchases stay, and reinstalling the package never lets you earn the same reward twice."
+				}
 			}
 		]
 	},
@@ -211,6 +219,14 @@ export const MANUAL_SECTIONS = [
 				body: {
 					it: "L'installazione locale salva i dati nella tua cartella utente. Disinstallare il programma non li cancella: puoi rimuoverli manualmente se vuoi ripartire da zero.",
 					en: "The local installation stores its data in your home folder. Uninstalling the program does not delete it: remove it manually if you want a clean slate."
+				}
+			},
+			{
+				id: "help.reset",
+				title: {it: "Ricominciare da zero", en: "Starting over"},
+				body: {
+					it: "Nelle impostazioni del giocatore trovi la zona pericolosa: Azzera i miei progressi cancella pacchetti, obiettivi, portafoglio, acquisti e sfide, lasciando profilo e avatar. Nelle build di sviluppo compare anche l'azzeramento dell'intero database del server, che non esiste nelle build normali.",
+					en: "The player settings hold a danger zone: Reset my progress deletes packages, goals, wallet, purchases and runs while keeping profile and avatar. Development builds also show a reset of the whole server database, which does not exist in normal builds."
 				}
 			}
 		]

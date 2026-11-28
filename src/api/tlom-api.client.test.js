@@ -91,8 +91,7 @@ describe("tlomApi", () => {
                         body: JSON.stringify({storeItemId: "party::store-item::party-snack", requestId: "party-request-1"})
                 }));
         });
-        it("sends challenge run actions as intent without client-authoritative timing", async () => {
-                const fetchMock = jest.spyOn(global, "fetch").mockResolvedValue(response({body: {id: "challenge-1"}}));
+        it("sends challenge run actions as intent without client-authoritative timing", async () => {                const fetchMock = jest.spyOn(global, "fetch").mockResolvedValue(response({body: {id: "challenge-1"}}));
 
                 await tlomApi.createChallenge("No pizza", 90 * 86400, 100);
                 expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/challenges"), expect.objectContaining({
@@ -115,5 +114,24 @@ describe("tlomApi", () => {
                 expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/challenges/challenge-1/checkpoint/claim"), expect.objectContaining({
                         method: "POST"
                 }));
+        });
+
+        it("uninstalls a package and resets account or database without client-authoritative payloads", async () => {
+                const fetchMock = jest.spyOn(global, "fetch").mockResolvedValue(response({status: 204}));
+
+                await expect(tlomApi.uninstallPackage("healthy-lifestyle")).resolves.toBeNull();
+                expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/packages/healthy-lifestyle"), expect.objectContaining({method: "DELETE"}));
+
+                await tlomApi.resetAccount();
+                expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/me$/), expect.objectContaining({method: "DELETE"}));
+
+                await tlomApi.resetDatabase();
+                expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/dev/database/reset"), expect.objectContaining({method: "POST"}));
+        });
+
+        it("surfaces the server error code when a destructive action is refused", async () => {
+                jest.spyOn(global, "fetch").mockResolvedValue(response({status: 404, body: {code: "PACKAGE_NOT_INSTALLED"}}));
+
+                await expect(tlomApi.uninstallPackage("healthy-lifestyle")).rejects.toThrow("PACKAGE_NOT_INSTALLED");
         });
 });
